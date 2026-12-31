@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Linthesia - Studio
 Source: https://github.com/srwindows/linthesia-studio
-Files-Excluded: music/**/*.mid music/**/*.midi
+Files-Excluded: music/*.mid
 Comment:
  This is a derived work of the earlier open-source Linthesia project, not an
  independent upstream replacement. Detailed provenance verification is still
@@ -44,7 +44,7 @@ License: GPL-2+
 Comment:
  The documentation references MakeHuman CC0 legal text and source material,
  but is itself written for this GPL fork.
-Comment:
+ .
  Source provenance and full CC0 legal code are contained in
  assets/scenarios/blender/humano_cc0/{README_ORIGEN.md,LICENSE.ASSETS.md}.
 

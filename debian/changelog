@@ -1,5 +1,8 @@
-linthesia-studio (1.0.0+dfsg1-1) unstable; urgency=medium
+linthesia-studio (1.0.0+dfsg1-1) UNRELEASED; urgency=medium
 
+  * Initial release (Closes: #1152933).
+  * Move the FreeFont dependency to the data package containing the links.
+  * Reject MIDI files in the source and check staged scenario assets.
   * Release Linthesia - Studio 1.0.0 with updated MIDI, 3D effects and tests.
   * Preserve the original Linthesia upstream copyright and source lineage.
   * Exclude MIDI files without documented redistribution licences.
@@ -9,4 +12,4 @@ linthesia-studio (1.0.0+dfsg1-1) unstable; urgency=medium
   * Fix effect speed scaling throughout flame and particle lifetimes.
   * Declare GTK build dependency and split architecture-independent 3D data.
 
- -- srwindows <121433756+srwindows@users.noreply.github.com>  Tue, 03 Nov 2026 01:48:43 +0100
+ -- Eden Gilbert Kisekka <edengilbertus@proton.me>  Thu, 31 Dec 2026 11:30:00 +0300

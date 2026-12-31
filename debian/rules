@@ -5,9 +5,16 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 %:
 	dh $@ --buildsystem=meson
 
-# Several upstream integration tests require a live desktop, an installed
-# application or a Git checkout. Run portable functional tests at build time;
-# the full test suite is separately run on the developer's Debian system.
+execute_before_dh_auto_configure:
+	@if find music -type f \( -iname '*.mid' -o -iname '*.midi' \) -print -quit | grep -q .; then \
+		echo "Repack the source without MIDI files before building." >&2; exit 1; \
+	fi
+
+execute_after_dh_install:
+	if dh_listpackages | grep -qx linthesia-studio-data; then \
+		diff -qr graphics/scenarios debian/linthesia-studio-data/usr/share/linthesia/graphics/scenarios; \
+	fi
+
 override_dh_auto_install:
 	dh_auto_install
 	install -d debian/tmp/usr/share/icons/hicolor/32x32/apps
@@ -18,6 +25,7 @@ override_dh_auto_install:
 	find debian/tmp/usr/share/icons -depth -type d -empty -delete
 	find debian/tmp/usr/share/linthesia/music -depth -type d -empty -delete
 
+# Run only the portable tests during package builds.
 ifeq ($(filter nocheck,$(DEB_BUILD_OPTIONS)),)
 override_dh_auto_test:
 	meson test -C obj-$(DEB_HOST_GNU_TYPE) --no-rebuild --print-errorlogs \

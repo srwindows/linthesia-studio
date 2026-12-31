@@ -1,0 +1,454 @@
+Description: Resolve GCC diagnostics and handle MIDI errors before generic exceptions
+Forwarded: no
+--- a/src/CompatibleSystem.h	2026-12-31 20:16:10.474888903 +0300
++++ b/src/CompatibleSystem.h	2026-12-31 20:17:23.868943973 +0300
+@@ -11,7 +11,7 @@
+ 
+ #include <string>
+ 
+-#define PATH_MAX 1024
++#include <limits.h>
+ 
+ namespace Compatible {
+   
+--- a/src/EnumTile.cpp	2026-12-31 20:16:10.476933207 +0300
++++ b/src/EnumTile.cpp	2026-12-31 20:17:23.850218278 +0300
+@@ -18,10 +18,10 @@
+                    std::string tile_title,
+                    Tga *button_graphics, Tga *frame_graphics) : m_x(x),
+                                                                 m_y(y),
+-                                                                m_value(value),
+-                                                                m_tile_title(tile_title),
+                                                                 m_button_graphics(button_graphics),
+-                                                                m_frame_graphics(frame_graphics)
++                                                                m_frame_graphics(frame_graphics),
++                                                                m_value(value),
++                                                                m_tile_title(tile_title)
+ {
+ 
+   // Initialize the size and position of each button
+--- a/src/FileSelector.cpp	2026-12-31 20:16:10.477817610 +0300
++++ b/src/FileSelector.cpp	2026-12-31 20:17:23.870222011 +0300
+@@ -29,7 +29,7 @@
+     exts.insert(".mid");
+     exts.insert(".midi");
+     for (set<string>::const_iterator i = exts.begin(); i != exts.end(); i++) {
+-      int len = i->length();
++      const auto len = i->length();
+       if (lower.length() > len && lower.substr(lower.length() - len, len) == *i)
+         lower = lower.substr(0, lower.length() - len);
+     }
+--- a/src/FrameAverage.cpp	2026-12-31 20:16:10.479810398 +0300
++++ b/src/FrameAverage.cpp	2026-12-31 20:17:23.851089491 +0300
+@@ -15,8 +15,8 @@
+  * @param[in] n  the number of frames to average
+  */
+ FrameAverage::FrameAverage(int n) :
+-  sum(0),
+   durations(n),
++  sum(0),
+   pos(0)
+ {
+ 
+@@ -29,9 +29,6 @@
+  */
+ void FrameAverage::Frame(unsigned long delta_us) {
+ 
+-  if (delta_us < 0)
+-    return;
+-
+   sum += delta_us;
+   sum -= durations[pos];
+   durations[pos] = delta_us;
+--- a/src/FreePlayState.cpp	2026-12-31 20:16:10.481336142 +0300
++++ b/src/FreePlayState.cpp	2026-12-31 20:17:23.871139132 +0300
+@@ -359,8 +359,6 @@
+    const int y2=std::min(canvasBottom-2,noteBase);
+    if(y2<=y1)continue;
+    const bool high=note.pitch>=60;
+-   const bool black=note.pitch%12==1||note.pitch%12==3||
+-         note.pitch%12==6||note.pitch%12==8||note.pitch%12==10;
+    const int x=KeyX(note.pitch);
+    const int width=KeyWidth(note.pitch);
+    const int innerX=x+std::max(1,width/6);
+--- a/src/KeyboardDisplay.cpp	2026-12-31 20:16:10.483384954 +0300
++++ b/src/KeyboardDisplay.cpp	2026-12-31 20:17:23.871803688 +0300
+@@ -703,7 +703,6 @@
+                             Renderer::ToColor(0x2b,0x2e,0x31));
+ 
+   char current_white = m_keyboard.GetStartingNote() - 1;
+-  int current_octave = m_keyboard.GetStartingOctave();
+   for (int i = 0; i < key_count + 1; ++i) {
+ 
+     const int key_x = i * (key_width + key_space) + x_offset - 1;
+@@ -743,8 +742,6 @@
+     if (current_white == 'H')
+       current_white = 'A';
+ 
+-    if (current_white == 'C')
+-      current_octave++;
+   }
+ }
+ 
+--- a/src/LiveStage3D.cpp	2026-12-31 20:16:10.485284103 +0300
++++ b/src/LiveStage3D.cpp	2026-12-31 20:17:23.873045672 +0300
+@@ -65,28 +65,6 @@
+ void SetMat(unsigned char r,unsigned char g,unsigned char b){
+  glColor3ub(r,g,b);
+ }
+-void Box3D(V3 c,V3 size,unsigned char r,unsigned char g,unsigned char b, unsigned char alpha=255){
+- const float x=c.x,y=c.y,z=c.z;
+- const float a=size.x*.5f,d=size.y*.5f,e=size.z*.5f;
+- const V3 p[8]={
+-  {x-a,y-d,z-e},{x+a,y-d,z-e},{x+a,y+d,z-e},{x-a,y+d,z-e},
+-  {x-a,y-d,z+e},{x+a,y-d,z+e},{x+a,y+d,z+e},{x-a,y+d,z+e}
+- };
+- const int f[6][4]={{0,3,2,1},{4,5,6,7},{0,1,5,4},
+-                    {1,2,6,5},{2,3,7,6},{3,0,4,7}};
+- const V3 n[6]={{0,0,-1},{0,0,1},{0,-1,0},
+-                 {1,0,0},{0,1,0},{-1,0,0}};
+- glColor4ub(r,g,b,alpha);
+- glBegin(GL_QUADS);
+- for(int face=0;face<6;++face){
+-  glNormal3f(n[face].x,n[face].y,n[face].z);
+-  for(int v=0;v<4;++v){
+-   const auto pt=p[f[face][v]];
+-   glVertex3f(pt.x,pt.y,pt.z);
+-  }
+- }
+- glEnd();
+-}
+ // A bevelled three-dimensional keycap, with distinct upper lacquer,
+ // rounded edge band and darker vertical walls.  Unlike the former flat
+ // cuboids, its edges and side walls reveal the physical key travel.
+@@ -273,7 +251,6 @@
+ }
+ void AnatomicalFinger(V3 base,V3 knuckle,V3 middle,V3 tip,
+                       int hand,int slot){
+- const bool thumb=PianoHands::IsThumb(hand,slot);
+  const float thickness=PianoHands::FingerWidth(hand,slot);
+  // The yema is rounded, not a tapered claw. Retain almost 80% of
+  // the radius at the fingertip and use a slightly flattened ellipse.
+@@ -429,8 +406,6 @@
+  return true;
+ }
+ void DrawLiveFingers(const PianoHands::Frame& frame){
+- const unsigned char coatR=34,coatG=42,coatB=64;
+- const unsigned char skinR=172,skinG=112,skinB=78;
+  for(int hand=0;hand<2;++hand){
+   const int sign=hand==0?-1:1;
+   // Shoulder anchors measured directly on the MakeHuman CC0 seated torso.
+--- a/src/MidiComm.cpp	2026-12-31 20:16:10.487827278 +0300
++++ b/src/MidiComm.cpp	2026-12-31 20:17:23.874569564 +0300
+@@ -274,8 +274,6 @@
+     // USB device is disconnected - the input client is closed
+     {
+     cout << "Se ha desconectado el dispositivo MIDI" << endl;
+-    int lost_client = ev->data.addr.client;
+-    int lost_port   = ev->data.addr.port;
+     // TODO add better error reporting
+     }
+     break;
+@@ -332,7 +330,7 @@
+ void MidiCommIn::Reconnect() {
+   // We assume, that the client and the port is the same after device's reconnect
+   // Connect local in to selected port
+-  int res = snd_seq_connect_from(alsa_seq, local_in, m_description.client, m_description.port);
++  snd_seq_connect_from(alsa_seq, local_in, m_description.client, m_description.port);
+   m_should_reconnect = false;
+ }
+ 
+@@ -504,5 +502,5 @@
+ void MidiCommOut::Reconnect() {
+   if(m_description.client<0)return;
+   // We assume, that the client and the port is the same after device's reconnect
+-  int res = snd_seq_connect_to(alsa_seq, local_out, m_description.client, m_description.port);
++  snd_seq_connect_to(alsa_seq, local_out, m_description.client, m_description.port);
+ }
+--- a/src/PlayingState.cpp	2026-12-31 20:16:10.497561747 +0300
++++ b/src/PlayingState.cpp	2026-12-31 20:17:23.865947095 +0300
+@@ -133,10 +133,10 @@
+   m_any_you_play_tracks(false),
+   m_any_learning_track(false),
+   m_first_update(true),
++  m_state(state),
+   m_should_retry(false),
+   m_should_wait_after_retry(false),
+-  m_retry_start(0),
+-  m_state(state) {
++  m_retry_start(0) {
+   m_video_prompt_on_enter=promptVideoOnEnter;
+ }
+ 
+@@ -185,7 +185,6 @@
+ 
+   // This many microseconds of the song will
+   // be shown on the screen at once
+-  const static microseconds_t DefaultShowDurationMicroseconds = 3250000;
+   m_show_duration = m_midi_preferences.playerNoteDurationMs*1000LL;
+ 
+   m_keyboard = new KeyboardDisplay(m_state.keyboard, GetStateWidth() - Layout::ScreenMarginX*2, CalcKeyboardHeight());
+@@ -1803,7 +1802,6 @@
+   m_settings_page=0;
+   m_settings_tab=m_midi_preferences.scenePreset>=0?9:(m_view_3d?4:3);
+   // Keep playback, its MIDI notes, and the current scene alive.
+-  const auto bounds=FloatingSettings::Fit(GetStateWidth(),GetStateHeight());
+   const auto retained=FloatingSettings::Fit(GetStateWidth(),GetStateHeight(),
+                    m_settings_x,m_settings_y);
+   m_settings_x=retained.x;
+@@ -2700,7 +2698,7 @@
+   // These buttons never affect the MIDI or the 3D scene.
+   if(mouse.released.left && mouse.y>=top+view.height-27 && mouse.y<=top+view.height-3){
+     const int rel=mouse.x-left;
+-    if(rel>=12 && rel<=122 || rel>=132 && rel<=242){
++    if((rel>=12 && rel<=122) || (rel>=132 && rel<=242)){
+       if(!m_loop_defined||m_loop_start>=m_loop_end){
+         m_hand_edit_feedback="Primero selecciona un tramo en Bucle A-B";
+         return true;
+@@ -2737,8 +2735,6 @@
+   }
+   // The score notehead is the same point used by DrawGrandStaff; clicking
+   // with the left button chooses the left hand, right chooses the right.
+-  const int lineStart=view.lineStart,staffEnd=view.staffEnd;
+-  const int bottoms[2]={view.bottom[0],view.bottom[1]};
+   const auto now=m_state.midi->GetSongPositionInMicroseconds();
+   const auto scoreStart=view.expanded && m_staff_page_start>=0?
+                         m_staff_page_start:now;
+@@ -2866,7 +2862,6 @@
+   TextWriter percent(left+width-248,top+23,renderer,false,10);
+   percent<<Text(STRING(m_midi_preferences.notationZoom<<"%"),
+                 Renderer::ToColor(201,230,242));
+-  const int bottom[2]={view.bottom[0],view.bottom[1]}; // Sol/Fa
+   const bool active[2]={
+     m_midi_preferences.practiceHands!=HandPractice::LeftOnly,
+     m_midi_preferences.practiceHands!=HandPractice::RightOnly
+--- a/src/Renderer.cpp	2026-12-31 20:16:10.500159023 +0300
++++ b/src/Renderer.cpp	2026-12-31 20:17:23.875221382 +0300
+@@ -70,7 +70,7 @@
+   return c;
+ }
+ 
+-void Renderer::SetVSyncInterval(int interval) {
++void Renderer::SetVSyncInterval(int /*interval*/) {
+ // #ifdef WIN32
+ 
+ //    const char *extensions = reinterpret_cast<const char*>(static_cast<const unsigned char*>(glGetString( GL_EXTENSIONS )));
+@@ -849,7 +849,7 @@
+ 
+ void Renderer::DrawNeonCapsule(int x,int y,int w,int h,int radius,
+                                SDL_Color base,int opacity,int glow,bool shadow,
+-                               float phase,bool cinematic,float hitAge,
++                               float phase,bool cinematic,float /*hitAge*/,
+                                float birthAge,unsigned birthSeed,int birthTipY,float releaseFade){
+   if(w<2 || h<2 || releaseFade<=.0f)return;
+   releaseFade=std::max(0.0f,std::min(1.0f,releaseFade));
+--- a/src/SettingsPanel.cpp	2026-12-31 20:16:10.500552197 +0300
++++ b/src/SettingsPanel.cpp	2026-12-31 20:17:23.874264351 +0300
+@@ -385,7 +385,6 @@
+ // Hardware destinations and installed SF2/SF3 banks come from the live
+ // enumerations; no driver or device is represented as detected unless found.
+ std::vector<std::string> TitleState::SettingsOptionsFor(int id)const {
+- const auto& a=m_draft_settings;
+  const std::vector<std::string> switches={"Desactivado","Activado"};
+  switch(id){
+  case 1:return {"30 FPS","60 FPS","120 FPS","300 FPS"};
+--- a/src/SongLibState.cpp	2026-12-31 20:16:10.502112333 +0300
++++ b/src/SongLibState.cpp	2026-12-31 20:17:23.880912589 +0300
+@@ -2658,10 +2658,6 @@
+         }
+         midi = new Midi(Midi::ReadFromFile(input.c_str()));
+     }
+-    catch (const std::exception &e) {
+-        Compatible::ShowError(std::string("No se pudo importar MusicXML: ")+e.what());
+-        midi=0;
+-    }
+     catch (const MidiError &e) {
+         string wrapped_description = STRING("Error al cargar el archivo: " <<
+                                             path.c_str() <<
+@@ -2671,6 +2667,10 @@
+ 
+         midi = 0;
+     }
++    catch (const std::exception &e) {
++        Compatible::ShowError(std::string("No se pudo importar MusicXML: ")+e.what());
++        midi=0;
++    }
+ 
+     if (midi) {
+         // Never carry track modes/colors from a different MIDI file.
+--- a/src/SongTile.cpp	2026-12-31 20:16:10.503197283 +0300
++++ b/src/SongTile.cpp	2026-12-31 20:17:23.852737397 +0300
+@@ -11,9 +11,9 @@
+ SongTile::SongTile(int x, int y, string path, string title, bool dir, Tga *frame_graphics) :
+   m_x(x),
+   m_y(y),
++  m_dir(dir),
+   m_path(path),
+   m_name(title),
+-  m_dir(dir),
+   m_frame_graphics(frame_graphics) {
+ 
+   // Initialize the size and position of each button
+--- a/src/StringUtil.h	2026-12-31 20:16:10.504892099 +0300
++++ b/src/StringUtil.h	2026-12-31 20:17:23.869473790 +0300
+@@ -29,16 +29,16 @@
+ 
+   std::locale loc;
+   
++  const auto& facet = std::use_facet<std::ctype<typename string_type::value_type>>(loc);
+   std::transform(s.begin(), s.end(), s.begin(),
+-		 std::bind1st( std::mem_fun( &std::ctype<typename string_type::value_type>::tolower ),
+-			       &std::use_facet< std::ctype<typename string_type::value_type> >( loc ) ) );
++                 [&facet](typename string_type::value_type c) { return facet.tolower(c); });
+   
+   return s;
+ }
+ 
+ // E here is usually wchar_t
+ template<class E, class T = std::char_traits<E>, class A = std::allocator<E> >
+-class Widen : public std::unary_function< const std::string&, std::basic_string<E, T, A> > {
++class Widen {
+ 
+ public:
+   
+--- a/src/TitleState.h	2026-12-31 20:16:10.506026232 +0300
++++ b/src/TitleState.h	2026-12-31 20:17:23.851532960 +0300
+@@ -35,8 +35,8 @@
+     m_state(state),
+     m_output_tile(0),
+     m_input_tile(0),
+-    m_file_tile(0),
+     m_keyboard_size_tile(nullptr),
++    m_file_tile(0),
+     m_skip_next_mouse_up(false) {
+   }
+ 
+--- a/src/TrackTile.cpp	2026-12-31 20:16:10.507247745 +0300
++++ b/src/TrackTile.cpp	2026-12-31 20:17:23.870859016 +0300
+@@ -141,7 +141,7 @@
+   TextWriter marker(TrackTileWidth-22,15,renderer,false,14);
+   marker << Text("▾",Renderer::ToColor(205,245,248));
+   TextWriter note_count(95, 35, renderer, false, 14);
+-  note_count << static_cast<const unsigned int>(track.Notes().size());
++  note_count << track.Notes().size();
+ 
+   int color_offset = GraphicHeight * static_cast<int>(m_color);
+   if (gray_out_buttons)
+--- a/src/libmidi/MidiUtil.h	2026-12-31 20:16:10.510926170 +0300
++++ b/src/libmidi/MidiUtil.h	2026-12-31 20:17:23.869967493 +0300
+@@ -75,6 +75,7 @@
+ class MidiError : public std::exception {
+ public:
+    MidiError(MidiErrorCode error) : m_error(error) { }
++   MidiError(const MidiError&) = default;
+    std::string GetErrorDescription() const;
+ 
+    const MidiErrorCode m_error;
+--- a/src/main.cpp	2026-12-31 20:16:10.511424891 +0300
++++ b/src/main.cpp	2026-12-31 20:17:23.879184273 +0300
+@@ -263,9 +263,8 @@
+   case SDL_SCANCODE_LEFTBRACKET:  return 12*(oct+1) + 9;  /* A  */
+   case SDL_SCANCODE_EQUALS:       return 12*(oct+1) + 10; /* A# */
+   case SDL_SCANCODE_RIGHTBRACKET: return 12*(oct+1) + 11; /* B  */
++  default: return -1;
+   }
+-
+-  return -1;
+ }
+ 
+ typedef set<int> ConnectMap;
+@@ -398,12 +397,12 @@
+   // No emitir glEnd() fuera de glBegin(): originaba GL_INVALID_OPERATION.
+ }
+ 
+-void DrawingArea::on_expose_event(SDL_WindowEvent& event) {
++void DrawingArea::on_expose_event(SDL_WindowEvent&) {
+   if (!window_state.IsActive())
+     window_state.Activate();
+ }
+ 
+-void DrawingArea::on_hide_event(SDL_WindowEvent& event) {
++void DrawingArea::on_hide_event(SDL_WindowEvent&) {
+   if (window_state.IsActive())
+     window_state.Deactivate();
+ }
+@@ -441,9 +440,12 @@
+ std::string getExePath()
+ // https://stackoverflow.com/questions/23943239/how-to-get-path-to-current-exe-file-on-linux
+ {
+-  char result[ PATH_MAX ];
+-  ssize_t count = readlink( "/proc/self/exe", result, PATH_MAX );
+-  return std::string( dirname(result), (count > 0) ? count : 0 );
++  char result[PATH_MAX + 1];
++  const ssize_t count = readlink("/proc/self/exe", result, sizeof(result));
++  if (count <= 0 || static_cast<size_t>(count) >= sizeof(result))
++    return {};
++  result[count] = '\0';
++  return dirname(result);
+ }
+ 
+ void print_version() {
+@@ -465,7 +467,7 @@
+      << endl;
+ }
+ 
+-bool has_invalid_options(int argc, char *argv[]) {
++bool has_invalid_options(int /*argc*/, char *argv[]) {
+   for (char **pargv = argv; *pargv != NULL; pargv++) {
+     char i = *pargv[0];
+     char* j = *pargv+1;
+@@ -567,10 +569,6 @@
+         midi = new Midi(Midi::ReadFromFile(midi_path));
+       }
+ 
+-      catch (const std::exception &e) {
+-        Compatible::ShowError(std::string("No se pudo abrir MusicXML: ")+e.what());
+-        file_opt="";midi=0;
+-      }
+       catch (const MidiError &e) {
+         string wrapped_description = STRING(_("Problem while loading file: ") <<
+                                             file_opt <<
+@@ -580,6 +578,10 @@
+         file_opt = "";
+         midi = 0;
+       }
++      catch (const std::exception &e) {
++        Compatible::ShowError(std::string("No se pudo abrir MusicXML: ")+e.what());
++        file_opt="";midi=0;
++      }
+     }
+ 
+     /* Loading the Sqlite Library
+@@ -675,7 +677,9 @@
+       state_manager = new GameStateManager(w, h);
+     }
+     struct stat st;
+-    chdir (getExePath().c_str());  
++    const auto executableDir = getExePath();
++    if (executableDir.empty() || chdir(executableDir.c_str()) != 0)
++      std::cerr << "Could not change to executable directory" << std::endl;
+     
+     if ( !stat((GRAPHDIR +  std::string("/linthesia.png")).c_str(),&st) == 0) {
+       throw LinthesiaError(_("FATAL : File not found : make install not done ?") + 
+--- a/tests/localizacion/test_manos_colision_88.cpp	2026-12-31 20:16:10.530236364 +0300
++++ b/tests/localizacion/test_manos_colision_88.cpp	2026-12-31 20:17:23.870474455 +0300
+@@ -21,7 +21,7 @@
+   const auto& hs=a.Current().hands[hand];HandRig::V wrist{hs.wristX,hs.wristY,HandRig::WristHeight(a.Current(),hand)};
+   auto pose=HandRig::Sample(a.Current(),hand,wrist);
+   int collide=0,total=0,skinFloor=0;float worst=-1,wx=0,wy=0,wz=0;int blackPitch=0;
+-  for(int i=0;i<count*3;++i){
++  for(unsigned i=0;i<count*3;++i){
+    Vertex v;f.read((char*)&v.p.x,4);f.read((char*)&v.p.y,4);f.read((char*)&v.p.z,4);
+    f.read((char*)&v.n.x,4);f.read((char*)&v.n.y,4);f.read((char*)&v.n.z,4);
+    f.read((char*)&v.u,4);f.read((char*)&v.v,4);f.read((char*)v.bones,3);
+--- a/tests/localizacion/verificar_es.py	2026-12-31 20:16:10.543321948 +0300
++++ b/tests/localizacion/verificar_es.py	2026-12-31 20:18:26.881540723 +0300
+@@ -61,7 +61,7 @@
+ assert '— STUDIO —' in (root/'src/TitleState.cpp').read_text()
+ assert 'Name=Linthesia - Studio' in (root/'extra/linthesia.desktop').read_text()
+ assert '<name>Linthesia - Studio</name>' in (root/'extra/linthesia.metainfo.xml').read_text()
+-assert '<id>linthesia</id>' in (root/'extra/linthesia.metainfo.xml').read_text()
++assert '<id>io.github.srwindows.linthesia_studio</id>' in (root/'extra/linthesia.metainfo.xml').read_text()
+ assert 'Exec=linthesia' in (root/'extra/linthesia.desktop').read_text()
+ print('ES_STUDIO_BRANDING_OK: UI renamed, binary/config identity preserved')
+ 
