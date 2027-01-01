@@ -70,3 +70,18 @@ always run on a disposable working directory. Recovering the specific source
 revision/settings of the released 6,196-triangle rigs remains separate QA work.
 These regenerated 8,210-triangle outputs must **not** silently replace the
 released meshes without runtime/geometry testing.
+
+**Clarification from the project initiator (2027-01-01):** the hands underwent
+subsequent geometry refinements, **which explains the increased polygon count**.
+The released 6,196-triangle rigs and the current 8,210-triangle export are
+different modelling revisions, rather than evidence that the extra polygons
+came from a third-party model. This is the initiator's account of the
+development chronology, not a byte-for-byte reconstruction of the earlier
+revision.
+
+For a reproducible Debian source package, the maintainer can either
+(a) recover/document the older export settings and keep the shipped
+6,196-triangle meshes, or (b) **intentionally update the package to the newer
+8,210-triangle rigs**, regenerate those assets from the corresponding Blender
+source and script, and verify compatibility with the Linthesia runtime.
+Neither option should change the already published 1.0 release implicitly.
