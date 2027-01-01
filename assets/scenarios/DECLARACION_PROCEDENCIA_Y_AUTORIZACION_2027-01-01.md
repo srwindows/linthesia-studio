@@ -38,6 +38,62 @@ following on 2027-01-01 in the Linthesia - Studio development conversation:
    This is a good-faith statement based on the initiator's knowledge, **not a
    claim of exhaustive examination of every historical input**.
 
+## Additional explicit assurance from the project initiator
+
+Following the review of the early Blender scenes and the question about a
+JPEG ending in `1_500x500.jpg`, the initiator has provided a **further,
+unambiguous first-hand assurance**:
+
+> All graphical resources introduced through our Linthesia - Studio
+> modifications were created for this project by the assistant using
+> Blender, code, animations and render generation under my direction.
+> **We did not insert any external real-world photograph, third-party
+> screenshot or unlicensed stock image into the modified application's
+> graphical assets or program code.** Some screenshots from an iPhone or
+> the internet may have been shown to describe a desired visual style,
+> but such references were **not incorporated into the distributed
+> software**. The project consists of the original Linthesia GPL source
+> and our modifications, with the previously identified and documented
+> MakeHuman CC0 model/skin resources and any other properly licensed
+> original Linthesia assets retaining their separate notices. I confirm
+> and authorize redistribution of our original contributions under
+> GPL-2.0-or-later to the extent of my rights.
+
+This is the initiator's **affirmative account of the production process**,
+not merely an inference drawn from absent `.blend` file references. It
+distinguishes conceptual image references supplied during discussions from
+an image actually used as a texture, render input or bundled resource.
+Neither the initiator nor the available historical records identifies the
+JPEG as an asset incorporated into Linthesia - Studio.
+
+For completeness, Blender itself includes a bundled default Studio Light
+named `forest.exr`, with documented **CC0** licensing in its upstream
+`release/datafiles/studiolights/world/license.txt`. A filename appearing
+in Blender metadata would therefore not by itself prove use of unlicensed
+artwork. No claim is made that the image was definitively used in a
+particular historic render.
+
+This first-hand confirmation is supplied for review by Debian's
+prospective maintainer. Independent assessment of licence metadata,
+provenance and Debian Free Software Guidelines remains the maintainer's
+responsibility; it does not waive other parties' rights.
+
+### Confirmación expresa adicional en español
+
+El impulsor del proyecto **garantiza, según su conocimiento directo del
+desarrollo, que no se incorporaron fotografías reales, capturas de terceros
+ni imágenes de bancos externos sin licencia a las modificaciones de
+Linthesia - Studio**. El nuevo trabajo gráfico, sus modelos, escenarios,
+animaciones y efectos fue creado para este proyecto mediante Blender y
+código por ChatGPT bajo sus instrucciones. Las capturas o imágenes que
+pudieron mostrarse para explicar un estilo fueron referencias visuales y
+**no se incorporaron como recursos al programa distribuido**.
+
+Se mantienen separadas las obras y licencias del Linthesia original y los
+recursos MakeHuman CC0 ya documentados. Esta manifestación refleja la
+confirmación explícita de quien dirigió el proyecto; no sustituye una
+auditoría independiente del paquete Debian.
+
 ## Provenance and licence by group
 
 | Resource group | Files/sources | Provenance / proposed redistribution basis |
