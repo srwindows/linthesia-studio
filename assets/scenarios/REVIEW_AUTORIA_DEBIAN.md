@@ -35,7 +35,14 @@ does not certify legal provenance. The render source images are included in
 `assets/scenarios/render_sources/` so Debian can verify what the binaries were
 built from; see `assets/scenarios/render_sources/README.md`.
 
-## Remaining legal attestation — cannot be fabricated
+## Project initiator confirmation (2027-01-01)
+
+See `assets/scenarios/DECLARACION_PROCEDENCIA_Y_AUTORIZACION_2027-01-01.md` for the upstream initiator's subsequent confirmation of Blender/ChatGPT-assisted provenance and explicit
+authorization for GPL-2.0-or-later distribution of original contributions.
+This does not amount to a rights-holder declaration from separate third parties
+or a complete legal assessment.
+
+## Remaining independent licensing verification
 
 Before a Debian archive upload, the rights holder(s) should explicitly
 identify the author(s) of the non-MakeHuman Blender models, instruments,
